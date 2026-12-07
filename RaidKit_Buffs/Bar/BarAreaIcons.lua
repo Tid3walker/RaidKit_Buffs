@@ -219,19 +219,33 @@ local function CreateAreas()
             -- Shift is reserved for moving (like the row buttons): a Shift click runs an empty macro (review 2026-11-11)
             unw:SetAttribute("shift-type1", "macro")
             unw:SetAttribute("shift-macrotext1", "")
-            unw:SetScript("PostClick", function(_, button, down)
+            unw:SetScript("PostClick", function(self, button, down)
                 -- Shift+right-click opens the options (2026-11-14); the secure part ignores right-clicks
                 if button == "RightButton" and IsShiftKeyDown() then
                     if not down then B.ShiftOptions(button) end
                     return
                 end
+                if button ~= "LeftButton" or IsShiftKeyDown() then return end
+                -- PostClick fires for the down and the up event: act once per click
+                if GetTime() - (ns.unwClickAt or 0) < 0.3 then return end
+                ns.unwClickAt = GetTime()
                 ns.lastCancel = GetTime()
                 if ns.demo then ns:RemoveDemoUnwanted() end -- demo (2026-11-10): its unwanted buffs go too
+                -- protected call: an error here must never stop the demo part above (2026-11-28, self was nil)
+                ns:Try("UnwantedClicked", B.UnwantedClicked, self)
             end)
             unw:SetScript("OnEnter", function(self)
                 if not self.active or #self.active == 0 then return end
                 if f.SetUnwHover then f.SetUnwHover(true) end -- red frame: "a click removes these"
-                GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+                -- anchored to the visible box (2026-12-03, user): the secure button is as wide as the whole list could
+                -- get, so ANCHOR_BOTTOMLEFT on it put the tooltip far away from the few shown icons
+                GameTooltip:SetOwner(self, "ANCHOR_NONE")
+                GameTooltip:ClearAllPoints()
+                if f.unwBox and f.unwBox.bg:IsShown() then
+                    GameTooltip:SetPoint("TOPRIGHT", f.unwBox.bg, "BOTTOMLEFT")
+                else
+                    GameTooltip:SetPoint("TOPRIGHT", self, "BOTTOMLEFT")
+                end
                 GameTooltip:SetText(f.g and ns.GroupDisplayName(f.g) or L["Unwanted Buffs"], 1, 0.3, 0.3)
                 for _, au in ipairs(self.active) do GameTooltip:AddLine(au.name or "?", 1, 1, 1) end
                 GameTooltip:AddLine(" ")

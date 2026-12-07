@@ -359,6 +359,13 @@ const BUFFS = [
   { buff: 20216, dur: 0, cat: "skill", sub: "cd", icon: "spell_holy_heal", name: "Divine Favor", note: "Paladin talent: the next heal crits", only: ["PALADIN"] },
   // "Sonstiges" (user 2026-11-10): buff of the trinket Argent Dawn Commission (item 12846, Wowhead spell 17670)
   { buff: 17670, dur: 0, cat: "misc", icon: "inv_jewelry_talisman_07", name: "Argent Dawn Commission", note: "Argent Dawn trinket: only for Scourgestones, costs a buff slot" },
+  // utility buffs (user 2026-11-28, = Data/Buffs.lua), default in "Unerwünscht" for every class
+  { buff: 5697, dur: 600, cat: "misc", icon: "spell_shadow_demonbreath", name: "Unending Breath", note: "Warlock: breathe underwater, costs a buff slot" },
+  { buff: 11743, spells: [11743, 2970, 132], dur: 600, cat: "misc", icon: "spell_shadow_detectinvisibility", name: "Detect Greater Invisibility", note: "Warlock: detect invisibility (every rank), costs a buff slot" },
+  { buff: 131, dur: 600, cat: "misc", icon: "spell_shadow_demonbreath", name: "Water Breathing", note: "Shaman: breathe underwater, costs a buff slot", fac: "H" },
+  { buff: 546, dur: 600, cat: "misc", icon: "spell_frost_windwalkon", name: "Water Walking", note: "Shaman: walk on water, costs a buff slot", fac: "H" },
+  { buff: 1706, dur: 120, cat: "misc", icon: "spell_holy_layonhands", name: "Levitate", note: "Priest: levitate, costs a buff slot" },
+  { buff: 130, dur: 30, cat: "misc", icon: "spell_magic_featherfall", name: "Slow Fall", note: "Mage: slow fall, costs a buff slot" },
   // Mount (user 2026-11-17) = Data.lua: one entry for every mount, in the game detected by IsMounted() (ns:MountAura);
   // the mockup knows the simulated mounts of MOUNT_SIM. ID -458 (Brown Horse) only as its ID
   { buff: 458, spells: [23229, 23510, 26656, 24242, 25953, 26054, 472], dur: 0, cat: "misc", icon: "ability_mount_ridinghorse", name: L("Mount"), note: "Any mount: active while mounted, right-click dismounts. Not mounted: Ctrl+click mounts your first 100% mount (else 60%), in AQ40 a Qiraji crystal (red first)", mount: true },
@@ -402,7 +409,9 @@ const DEFAULT_UNWANTED = { WARRIOR: [-23028, -27681], ROGUE: [-23028, -27681],
 for (const c of ["MAGE", "WARLOCK", "PRIEST", "DRUID", "PALADIN", "SHAMAN"]) DEFAULT_UNWANTED[c] = CASTER_UNWANTED;
 // transformations for every class (user 2026-11-10), order user 2026-11-12
 const TRANSFORMS = [-24924, -8219, -22736, -24708, -16591, -26157, -16739];
-for (const c of Object.keys(DEFAULT_UNWANTED)) DEFAULT_UNWANTED[c] = [-17670, ...DEFAULT_UNWANTED[c], ...TRANSFORMS];
+// utility buffs for every class (user 2026-11-28, = UTILITY in Data/Buffs.lua), after the class buffs
+const UTILITY = [-5697, -11743, -131, -546, -1706, -130];
+for (const c of Object.keys(DEFAULT_UNWANTED)) DEFAULT_UNWANTED[c] = [-17670, ...DEFAULT_UNWANTED[c], ...UTILITY, ...TRANSFORMS];
 for (const c of ["WARRIOR", "ROGUE", "MAGE", "PRIEST", "WARLOCK", "HUNTER", "DRUID", "PALADIN", "SHAMAN"]) DEFAULT_UNWANTED[c] = DEFAULT_UNWANTED[c] || [-17670];
 // buffs that are not in any catalog: only for the simulation (procs, cooldowns, trinkets, HoTs, shields)
 // mounts for the button "Mount" and the simulated bags (2026-11-17; Wowhead Classic spell IDs; item = the mount item,

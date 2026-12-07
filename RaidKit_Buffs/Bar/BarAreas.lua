@@ -319,6 +319,20 @@ B.UpdateAreaTimers = function()
     end
 end
 
+-- Click area of "Unwanted Buffs" (2026-12-03, user: empty, invisible parts of the bar must let clicks through).
+-- The secure button covers exactly the visible box (its 1 px frame included); with no unwanted buff shown it shrinks
+-- to the X cell and takes no mouse. Size, place and mouse only out of combat (protected frame). At the pull
+-- ns:OnCombatStart switches the mouse on, so an unwanted buff that comes in combat can still be removed with the X
+-- (the X cell lies at the start side and stays there while the box grows).
+B.FitUnwButton = function()
+    local f = areaFrames.unw
+    local fit = f and f.unwFit
+    if not fit or not f.button or InCombatLockdown() then return end
+    PlaceX(f.button, -4, -4, f)
+    f.button:SetSize(fit.w + 8, fit.h + 8)
+    f.button:EnableMouse(fit.on and not BS.unwEditing)
+end
+
 -- Width, alignment, names, counter and the secure macro of the three areas: only out of combat (from BuildBar).
 -- Adds the areas to shownGroups (after the row groups).
 B.LayoutAreas = function()
@@ -350,10 +364,9 @@ B.LayoutAreas = function()
             if g.area == "other" then
                 f.previewCells = nil -- layout changed: UpdatePreview lays the box out again
             elseif g.area == "unw" then
-                -- secure button over the whole possible row (only here, out of combat)
-                local _, uhMax = AreaExtent(f, math.max(#(p.unwanted or {}), 1), per, size, sp, lineH)
-                PlaceX(f.button, 0, 0)
-                f.button:SetSize(f.width, uhMax)
+                -- secure button: since 2026-12-03 only over the visible box (B.FitUnwButton, sized in UpdateExtra);
+                -- before over the whole possible row, an invisible area that caught clicks meant for the world
+                B.FitUnwButton()
                 -- the red button stays during the demo (2026-11-10): it removes the real unwanted buffs (a deliberate
                 -- click on the user's own list) and, via PostClick, the demo's unwanted ones
                 local macro = UnwantedMacro()
@@ -562,6 +575,9 @@ B.UpdateExtra = function()
     else
         box:SetShown(false)
     end
+    -- the click area follows the box (B.FitUnwButton, out of combat only); empty = the X cell
+    fu.unwFit = { w = nU > 0 and unwW or 14, h = nU > 0 and uh or usize, on = nU > 0 }
+    B.FitUnwButton()
     fu.preview:SetShown(pvU and nU == 0)
     fu.label:SetShown(fu.namePos ~= nil and (nU > 0 or pvU))
     if fu.namePos then PlaceName(fu.label, 0, math.max(uLines, 1), ulineH, usize, nU > 0 and unwW or usize + 6) end
@@ -758,3 +774,50 @@ end
 B.otherPool = otherPool
 B.CoveredSet = CoveredSet
 B.UnwantedMacro = UnwantedMacro
+B.UnwantedSet = function() return SpellSet(ns.profile.unwanted or {}) end
+
+-- Click on the X (2026-11-28, user: the X did nothing although the right-click on each icon worked; cause not known
+-- yet). Out of combat the X now also removes every unwanted buff the way the right-click does (CancelUnitBuff); the
+-- index is looked up fresh, highest first, so a removal never shifts the index of the next one (never a wrong buff).
+-- In combat only the secure macro can do it. Diagnosis: the last 10 clicks in RaidKitBuffsDB.debugUnw (read from the
+-- SavedVariables after /reload): what the macro holds and which unwanted buffs were active.
+local GetAuraDataByIndex = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+local function BuffAt(i)
+    if GetAuraDataByIndex then
+        local a = GetAuraDataByIndex("player", i, "HELPFUL")
+        if a then return a.name, a.spellId end
+        return nil
+    end
+    local n, _, _, _, _, _, _, _, _, id = UnitBuff("player", i)
+    return n, id
+end
+B.UnwantedClicked = function(button)
+    local set = SpellSet(ns.profile.unwanted or {})
+    local macro = button:GetAttribute("macrotext1") or ""
+    local found, missing, n = {}, {}, 0
+    for i = 1, 40 do
+        local name, id = BuffAt(i)
+        if not name then break end
+        n = i
+        if set[id] or set[name] then
+            found[#found + 1] = name
+            if not macro:find("/cancelaura " .. name, 1, true) then missing[#missing + 1] = name end
+        end
+    end
+    local combat = InCombatLockdown()
+    if not combat then -- also during the demo: the X removes the real unwanted buffs on purpose (like the macro)
+        for i = n, 1, -1 do
+            local name, id = BuffAt(i)
+            if name and (set[id] or set[name]) then CancelUnitBuff("player", i) end
+        end
+    end
+    local db = RaidKitBuffsDB
+    if not db then return end
+    db.debugUnw = db.debugUnw or {}
+    local log = db.debugUnw
+    local _, lines = macro:gsub("\n", "")
+    log[#log + 1] = string.format("%s combat=%s demo=%s macro=%d chars/%d lines active=[%s] notInMacro=[%s]",
+        date("%H:%M:%S"), tostring(combat), tostring(ns.demo ~= nil), #macro, macro == "" and 0 or lines + 1,
+        table.concat(found, ", "), table.concat(missing, ", "))
+    while #log > 10 do table.remove(log, 1) end
+end

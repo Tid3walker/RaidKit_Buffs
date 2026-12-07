@@ -62,7 +62,7 @@ function infoHead(col, text) { col.appendChild(mk("div", "ihead", L(text))); }
 // Never the character or realm name (privacy).
 function infoReport() {
   const groups = profile.groups ? profile.groups.filter((g) => !g.area).length : 1;
-  return ["RaidKit Buffs 0.8.3",
+  return ["RaidKit Buffs 0.8.4",
     "Client: 1.15.8 (mockup), " + ({ en: "enUS", de: "deDE", fr: "frFR", es: "esES" }[LANG] || "enUS"),
     "Class: " + playerClass + ", buff cap: " + BUFF_CAP,
     "Groups: " + groups + ", rows: " + profile.rows.length + ", saved profiles: " + savedNames().length,
@@ -81,7 +81,7 @@ function createInfoPage() {
   const ic = mk("img", "ilogo"); ic.src = LOGO_SRC; head.appendChild(ic);
   const ht = mk("div", "ihtext");
   ht.appendChild(mk("div", "ititle", "RaidKit - Buffs & Consumables"));
-  ht.appendChild(mk("div", "isub", fmt(L("Version %s - WoW Classic Era"), "0.8.3")));
+  ht.appendChild(mk("div", "isub", fmt(L("Version %s - WoW Classic Era"), "0.8.4")));
   if (AUTHOR_TAG) ht.appendChild(mk("div", "isub", fmt(L("by %s"), AUTHOR_TAG)));
   head.appendChild(ht);
   cols[0].appendChild(head);

@@ -466,7 +466,11 @@ local function UpdateMover()
     -- the secure button of "Unerwünschte Buffs" takes no clicks while editing: dragging the area there must not
     -- remove every unwanted buff
     local unw = areaFrames.unw
-    if unw and unw.button and not combat then unw.button:EnableMouse(not editing) end
+    -- (B.FitUnwButton: also no mouse while no unwanted buff is shown, 2026-12-03)
+    if unw and unw.button and not combat then
+        BS.unwEditing = editing
+        B.FitUnwButton()
+    end
     -- "Demo-Modus" in big letters next to the bar while the demo runs (user 2026-11-10). It goes on the side
     -- with more screen room: left of a bar in the right half, else right of it, vertically centred on the
     -- outline box of Buffs & Cons. Since 2026-11-15 (user: "Unwanted Buffs" docked on the left covered it) 10 px beyond

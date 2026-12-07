@@ -343,8 +343,9 @@ local function LossExcuse(now)
     return nil
 end
 
--- Diagnosis (2026-11-24): the last 20 vanished consumables with the verdict, in RaidKitBuffsDB.debugLoss (read from
--- the SavedVariables after /reload). Not shown in the game.
+-- Diagnosis (2026-11-24): the last 30 vanished consumables with the verdict, in RaidKitBuffsDB.debugLoss (read from
+-- the SavedVariables after /reload). Not shown in the game. Since 2026-12-01 also those that simply ran out
+-- ("expired"), hence 30 instead of 20.
 local function LogLoss(id, left, verdict)
     local db = RaidKitBuffsDB
     if not db then return end
@@ -353,11 +354,14 @@ local function LogLoss(id, left, verdict)
     log[#log + 1] = string.format("%s %s left=%ds %s charmed=%s control=%s buffs=%d", date("%H:%M:%S"),
         tostring(ns.EntryName(id) or id), math.floor(left), verdict, tostring(UnitIsCharmed and UnitIsCharmed("player")),
         tostring(HasFullControl and HasFullControl()), #ns.auraList)
-    while #log > 20 do table.remove(log, 1) end
+    while #log > 30 do table.remove(log, 1) end
 end
 
--- active again, or replaced by another variant of the same icon (e.g. a cheaper elixir): no loss
+-- active again, or replaced by another variant of the same icon (e.g. a cheaper elixir): no loss.
+-- Still on the player (2026-11-28, user): hiding a bar (or removing an icon) drops its buttons, so the consumable
+-- vanishes from the watched list although the buff is still there (it moves to "Sonstige"); no alarm then.
 local function IsBackOrReplaced(id)
+    if ns:GetItemBuffState(id) then return true end
     for _, btn in ipairs(activeButtons) do
         if btn.isActive and (btn.activeID == id or ns.EntryHas(btn.entry, id)) then return true end
     end
@@ -385,7 +389,11 @@ CheckLosses = function()
     end
     local excuse = LossExcuse(now)
     for id, exp in pairs(watched) do
-        if not current[id] and exp - now > 2 and not IsBackOrReplaced(id) then
+        if not current[id] and exp - now <= 2 and not IsBackOrReplaced(id) then
+            -- ran out normally: no alarm, only noted for the diagnosis (2026-12-01, user: "was the food lost or
+            -- had it run out?")
+            LogLoss(id, math.max(exp - now, 0), "expired")
+        elseif not current[id] and exp - now > 2 and not IsBackOrReplaced(id) then
             if excuse then
                 LogLoss(id, exp - now, "excused: " .. excuse)
             elseif not pendingLoss[id] then
