@@ -168,6 +168,16 @@ ns.BUFFS = {
     -- "Sonstiges" (user 2026-11-10): buffs that only cost a slot, e.g. from equipped items. Wowhead spell 17670:
     -- buff "Argent Dawn Commission" of the trinket (item 12846, Scourgestones); default in "Unerwünscht".
     { spells = { 17670 }, dur = 0, cat = "misc", icon = "inv_jewelry_talisman_07", name = "Argent Dawn Commission", note = L["Argent Dawn trinket: only for Scourgestones, costs a buff slot"] },
+    -- utility buffs (user 2026-11-28): no use in a raid, only cost a slot; default in "Unerwünscht" for every class
+    -- (UTILITY below). Wowhead Classic 2026-11-28: Unending Breath 5697, Detect Greater/-/Lesser Invisibility
+    -- 11743/2970/132 (one entry, every rank), Water Breathing 131, Water Walking 546 (all 10 min), Levitate 1706
+    -- (2 min), Slow Fall 130 (30 sec).
+    { spells = { 5697 }, dur = 600, cat = "misc", icon = "spell_shadow_demonbreath", name = "Unending Breath", note = L["Warlock: breathe underwater, costs a buff slot"] },
+    { spells = { 11743, 2970, 132 }, dur = 600, cat = "misc", icon = "spell_shadow_detectinvisibility", name = "Detect Greater Invisibility", note = L["Warlock: detect invisibility (every rank), costs a buff slot"] },
+    { spells = { 131 }, dur = 600, cat = "misc", icon = "spell_shadow_demonbreath", name = "Water Breathing", note = L["Shaman: breathe underwater, costs a buff slot"], fac = "H" },
+    { spells = { 546 }, dur = 600, cat = "misc", icon = "spell_frost_windwalkon", name = "Water Walking", note = L["Shaman: walk on water, costs a buff slot"], fac = "H" },
+    { spells = { 1706 }, dur = 120, cat = "misc", icon = "spell_holy_layonhands", name = "Levitate", note = L["Priest: levitate, costs a buff slot"] },
+    { spells = { 130 }, dur = 30, cat = "misc", icon = "spell_magic_featherfall", name = "Slow Fall", note = L["Mage: slow fall, costs a buff slot"] },
     -- Mount (user 2026-11-17): ONE entry for every mount (in Era a mount is a buff and costs a slot). Detection by
     -- IsMounted(), not by spell IDs (ns:MountAura in Auras.lua); while riding it shows the icon of the real mount,
     -- right-click = /dismount. spells = { 458 } (Brown Horse) only gives the entry its ID -458, it is never matched.
@@ -225,9 +235,13 @@ ns.DEFAULT_UNWANTED = {
 -- Delight (Flip Out), Gordok Ogre Suit, Hallowed Wand Costume (Pirate Costume), Noggenfogger, Winter Wondervolt,
 -- Orb of Deception (not in the user's list, at the end)
 local TRANSFORMS = { -24924, -8219, -22736, -24708, -16591, -26157, -16739 }
+-- utility buffs for every class (user 2026-11-28), after the class buffs: Unending Breath, Detect Invisibility, Water
+-- Breathing, Water Walking, Levitate, Slow Fall
+local UTILITY = { -5697, -11743, -131, -546, -1706, -130 }
 for class, list in pairs(ns.DEFAULT_UNWANTED) do
     local copy = { -17670 }
     for _, id in ipairs(list) do copy[#copy + 1] = id end
+    for _, id in ipairs(UTILITY) do copy[#copy + 1] = id end
     for _, id in ipairs(TRANSFORMS) do copy[#copy + 1] = id end
     ns.DEFAULT_UNWANTED[class] = copy
 end
@@ -236,6 +250,7 @@ end
 -- TRANSFORMS. ns.SortUnwanted puts a list into this order once; entries of the user's own keep their order at the end.
 local UNWANTED_RANK = {}
 for i, id in ipairs({ -17670, -23028, -27681, -25916, -25289, -9910 }) do UNWANTED_RANK[id] = i end
+for i, id in ipairs(UTILITY) do UNWANTED_RANK[id] = 50 + i end
 for i, id in ipairs(TRANSFORMS) do UNWANTED_RANK[id] = 100 + i end
 function ns.SortUnwanted(list)
     local keyed = {}

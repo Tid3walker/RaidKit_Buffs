@@ -6,7 +6,7 @@
 ## Notes-esMX: Barra configurable para consumibles y bufos: gris = falta, en color = activo, Ctrl+clic = usar.
 ## Notes-deDE: Konfigurierbare Leiste für Consumables und Buffs: grau = fehlt, farbig = aktiv, Strg+Klick = benutzen.
 ## Author: Tid3walker
-## Version: 0.8.3
+## Version: 0.8.4
 ## IconTexture: Interface\Icons\INV_Potion_62
 ## SavedVariables: RaidKitBuffsDB
 ## X-Curse-Project-ID: 1821316
